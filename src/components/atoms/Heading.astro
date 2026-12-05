@@ -1,0 +1,26 @@
+---
+interface Props {
+    title: string;
+    size?: 'small' | 'large';
+    level?: 1 | 2 | 3 | 4 | 5 | 6;
+}
+
+const { title, size = 'small', level = 2 } = Astro.props;
+---
+
+{
+    level === 1 
+    ? <h1 class="text-5xl md:text-7xl uppercase tracking-[0.2em] text-slate-200/80 font-bold mb-6 flex items-center gap-2">{title}</h1>
+    : level === 2 
+    ? <h2 class="text-5xl md:text-7xl uppercase tracking-[0.2em] text-slate-200/80 font-bold mb-6 flex items-center gap-2">{title}</h2>
+    : level === 3 
+    ? <h3 class="text-5xl md:text-7xl uppercase tracking-[0.2em] text-slate-200/80 font-bold mb-6 flex items-center gap-2">{title}</h3>
+    : level === 4 
+    ? <h4 class="text-5xl md:text-7xl uppercase tracking-[0.2em] text-slate-200/80 font-bold mb-6 flex items-center gap-2">{title}</h4>
+    : level === 5 
+    ? <h5 class="text-5xl md:text-7xl uppercase tracking-[0.2em] text-slate-200/80 font-bold mb-6 flex items-center gap-2">{title}</h5>
+    : level === 6 
+    ? <h6 class="text-5xl md:text-7xl uppercase tracking-[0.2em] text-slate-200/80 font-bold mb-6 flex items-center gap-2">{title}</h6>
+    : <h2 class="text-5xl md:text-7xl uppercase tracking-[0.2em] text-slate-200/80 font-bold mb-6 flex items-center gap-2">{title}</h2>
+}
+

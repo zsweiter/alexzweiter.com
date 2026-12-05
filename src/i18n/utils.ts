@@ -1,10 +1,10 @@
-import { ui, defaultLang, languages } from "./ui";
+import { ui, defaultLang, languages } from './ui';
 
 type Locale = keyof typeof ui;
 type TranslationKey = keyof (typeof ui)[typeof defaultLang];
 
 export function getLangFromUrl(url: URL) {
-    const [, lang] = url.pathname.split("/");
+    const [, lang] = url.pathname.split('/');
     if (lang in ui) return lang as keyof typeof ui;
     return defaultLang;
 }
@@ -17,9 +17,9 @@ export function useTranslations(locale: Locale) {
 
 export const useLocalePath = (locale: Locale) => {
     return (path: string) => {
-        const rawPath = path !== '/' ? path.replace(/\/$/, "") : '/'; // Remove trailing slash
+        const rawPath = path !== '/' ? path.replace(/\/$/, '') : '/'; // Remove trailing slash
         if (locale === defaultLang) return rawPath;
-        return `/${locale}${rawPath}`.replace(/\/$/, "");
+        return `/${locale}${rawPath}`.replace(/\/$/, '');
     };
 };
 
@@ -32,12 +32,12 @@ const stripLocale = (pathname: string) => {
     }
 
     return pathname;
-}
+};
 
 export const computeCurrentLocale = (path: URL, lang: string) => {
     const pathname = stripLocale(path.pathname);
 
-    return useLocalePath(lang as any)(pathname).replace(/\/$/, "");
+    return useLocalePath(lang as any)(pathname).replace(/\/$/, '');
 };
 
 export const isSameLocalePath = (url: URL, lang: string) => {

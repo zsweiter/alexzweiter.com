@@ -93,9 +93,17 @@ h4,
     z-index: 1;
 }
 
+/* Sci-fi poster title: cold metal lit from above + soft HDR bloom */
+:root {
+    --title-gradient: linear-gradient(180deg, #f1faff 0%, #c4e2f1 38%, #84b3cf 72%, #5d8fae 100%);
+}
 .titles {
-    color: #66a5c4;
-    /* filter: drop-shadow(0px 6px 10px #445f64); */
+    color: #9cc8de; /* fallback */
+    background-image: var(--title-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 18px rgb(90 185 255 / 0.22)) drop-shadow(0 0 2px rgb(200 235 255 / 0.25));
     opacity: 1;
     font-weight: 100;
 }
@@ -118,6 +126,22 @@ h4,
 
 .text-alter {
     color: var(--accent-red-500);
+}
+
+/* Decorative layers must never widen the layout (mobile zooms out otherwise). */
+html,
+body {
+    overflow-x: clip;
+}
+
+:root {
+    /* Letterbox bar height once the frame is open (0 on small screens). */
+    --bar-h: 0px;
+}
+@media screen and (min-width: 62em) {
+    :root {
+        --bar-h: 10vh;
+    }
 }
 
 .vignette-panel {
@@ -143,17 +167,27 @@ h4,
     height: 49.5vh;
 }
 
-.page-home.page-loaded .vignette-panel-top,
-.page-home.page-loaded .vignette-panel-bottom {
-    height: 0;
+/* First visit: the frame opens together with the background (slow, film-like). */
+.page-home.frame-open .vignette-panel {
+    height: var(--bar-h);
+    transition: height 1.9s cubic-bezier(0.7, 0, 0.2, 1);
 }
 
-@media screen and (min-width: 62em) {
+/* Arriving by navigation: no curtain, the bars fade in at their final size. */
+.page-home.nav-arrival .vignette-panel {
+    height: var(--bar-h);
+    opacity: 0;
+    transition: opacity 700ms ease;
+}
+.page-home.nav-arrival.frame-open .vignette-panel {
+    opacity: 1;
+}
 
-    .page-home.page-loaded .vignette-panel-top,
-    .page-home.page-loaded .vignette-panel-bottom {
-        height: 10vh;
-    }
+/* Leaving home: bars fade out instead of closing. */
+.page-home.leaving .vignette-panel {
+    height: var(--bar-h);
+    opacity: 0;
+    transition: opacity 400ms ease;
 }
 
 .app-nav {

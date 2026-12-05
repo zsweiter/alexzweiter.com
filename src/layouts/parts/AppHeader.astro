@@ -14,15 +14,18 @@ const isHome = isSamePath('/') || isSamePath('/es') || isSamePath('/pt');
 const menu = [
     {
         url: '/about',
-        label: t('nav.about')
+        label: t('nav.about'),
+        kicker: t('nav.kicker.about')
     },
     {
         url: '/music',
-        label: t('nav.music')
+        label: t('nav.music'),
+        kicker: t('nav.kicker.music')
     },
     {
         url: '/works',
-        label: t('nav.works')
+        label: t('nav.works'),
+        kicker: t('nav.kicker.works')
     },
     // {
     //     url: '/blog',
@@ -40,15 +43,31 @@ const fullMenu = [
 ---
 
 <nav class="w-screen pointer-events-none">
+    {isHome && (
+        <button id="sound-toggle" class="sound-toggle pointer-events-auto" type="button" aria-label="Unmute music" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                <g class="sound-off">
+                    <line x1="22" y1="9" x2="16" y2="15" />
+                    <line x1="16" y1="9" x2="22" y2="15" />
+                </g>
+                <g class="sound-on">
+                    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                    <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+                </g>
+            </svg>
+        </button>
+    )}
     {
         isHome ? (
             <div class="app-nav-items flex items-center justify-center gap-8 lg:gap-28 font-p tracking-widest pointer-events-auto mx-auto opacity-0">
                 {menu.map(item => (
                     <Link
                         href={item.url}
-                        class="nav-link lg:text-xl text-primary-100 hover:text-primary-500 transition-colors duration-300"
+                        class="nav-link nav-credit lg:text-xl text-primary-100 hover:text-primary-500 transition-colors duration-300"
                     >
-                        {item.label}
+                        <span class="nav-kicker" aria-hidden="true">{item.kicker}</span>
+                        <span class="nav-label">{item.label}</span>
                     </Link>
                 ))}
             </div>
@@ -107,6 +126,26 @@ const fullMenu = [
 </nav>
 
 <script>
+    import { galaxy } from '@/webgl/background';
+
+    document.addEventListener('astro:page-load', () => {
+        const button = document.getElementById('sound-toggle');
+        if (!button || button.dataset.bound) return;
+        button.dataset.bound = 'true';
+
+        const render = () => {
+            const muted = galaxy.isSoundMuted();
+            button.setAttribute('aria-pressed', String(!muted));
+            button.setAttribute('aria-label', muted ? 'Unmute music' : 'Mute music');
+        };
+
+        render();
+        button.addEventListener('click', () => {
+            galaxy.setSoundMuted(!galaxy.isSoundMuted());
+            render();
+        });
+    });
+
     document.addEventListener('astro:page-load', () => {
         const hamburgerBtn = document.getElementById('hamburger-btn');
         const mobileOverlay = document.getElementById('mobile-overlay');
@@ -178,6 +217,57 @@ const fullMenu = [
 </script>
 
 <style is:global>
+    .sound-toggle {
+        position: fixed;
+        top: 5vh;
+        right: var(--frame-x, 5vw);
+        z-index: 25;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0.6rem;
+        display: grid;
+        place-items: center;
+        color: var(--color-primary-100, #e2e8f0);
+        cursor: pointer;
+        opacity: 0;
+        transition:
+            opacity 600ms ease,
+            color 300ms ease;
+    }
+    .page-loaded .sound-toggle {
+        opacity: 0.75;
+    }
+    .page-loaded .sound-toggle:hover,
+    .sound-toggle:focus-visible {
+        opacity: 1;
+        color: var(--color-primary-500, #67e8f9);
+    }
+    /* Mobile: bottom-right corner, on the same line as the logo (bottom-left). */
+    @media screen and (max-width: 61.99em) {
+        .sound-toggle {
+            top: auto;
+            bottom: calc(5vh - 2px); /* centre matches the 40px logo */
+        }
+    }
+    @media screen and (min-width: 62em) {
+        /* Centred inside the top letterbox bar. */
+        .sound-toggle {
+            top: calc(var(--bar-h) / 2);
+            transform: translateY(-50%);
+        }
+    }
+    .sound-toggle svg {
+        width: 100%;
+        height: 100%;
+    }
+    .sound-toggle .sound-on,
+    .sound-toggle[aria-pressed='true'] .sound-off {
+        display: none;
+    }
+    .sound-toggle[aria-pressed='true'] .sound-on {
+        display: inline;
+    }
+
     .app-nav-items,
     .app-nav-items-left {
         opacity: 0;
@@ -205,6 +295,33 @@ const fullMenu = [
     }
     .app-nav-items .nav-link {
         letter-spacing: 0.25em;
+    }
+    .app-nav-items .nav-label {
+        padding-left: 0.25em;
+    }
+    /* Film-poster credit: small kicker over each item */
+    .nav-credit {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    /* letter-spacing leaves trailing space after the last letter: the same
+       amount on the left keeps kicker and label optically centred. */
+    .nav-kicker {
+        font-size: 9px;
+        letter-spacing: 0.3em;
+        padding-left: 0.3em;
+        color: rgb(226 232 240 / 0.45);
+        transition: color 300ms ease;
+    }
+    .nav-credit:hover .nav-kicker {
+        color: rgb(226 232 240 / 0.75);
+    }
+    @media screen and (max-width: 40em) {
+        .nav-kicker {
+            display: none;
+        }
     }
 
     /* Mobile Styles */
@@ -326,6 +443,12 @@ const fullMenu = [
         }
         .app-nav-items .nav-link {
             letter-spacing: 0.5em;
+        }
+        .app-nav-items .nav-label {
+            padding-left: 0.5em;
+        }
+        .nav-kicker {
+            font-size: 11px;
         }
         .app-nav-items {
             top: 20vh;

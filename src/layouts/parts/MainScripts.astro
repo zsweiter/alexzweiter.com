@@ -29,7 +29,9 @@
             e.preventDefault();
             e.stopImmediatePropagation();
         } else {
+            // Content fades out; the letterbox fades (it no longer closes like a curtain).
             document.body.classList.remove('page-loaded');
+            document.body.classList.add('leaving');
         }
 
         if (to.hash) {

@@ -1,10 +1,66 @@
 ---
-import Logo from "@/components/Logo.astro";
+import Logo from '@/components/Logo.astro';
+import Link from '@/components/atoms/Link.astro';
+import { getLangFromUrl, useTranslations, isSameLocalePath } from '@/i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const isSamePath = isSameLocalePath(Astro.url, lang);
+const isHome = isSamePath('/') || isSamePath('/es') || isSamePath('/pt');
 ---
 
-<footer class="text-center mt-14 px-6 fixed bottom-[10vh] left-0 right-0 z-20">
-    <div class="p-footer inline-flex items-center gap-3 opacity-0 transition-opacity text-primary-200/80">
-        <Logo class={"size-10 text-primary-400"} />
-        2026 COPYRIGHT
-    </div>
+<footer class="footer-frame text-center px-6 fixed left-0 right-0 z-20 pointer-events-none">
+    <p class="p-footer footer-copyright opacity-0 transition-opacity">
+        {t('footer.copyright')}
+    </p>
 </footer>
+
+{
+    isHome && (
+        <Link href="/" class="group footer-logo p-footer opacity-0 transition-opacity" aria-label="Alex Zweiter">
+            <Logo class={'size-10'} mono />
+        </Link>
+    )
+}
+
+<style is:global>
+    /* Credits sit just above the bottom letterbox bar; the logo lives inside the bar. */
+    :root {
+        --frame-x: max(5vw, 1.5rem);
+    }
+    /* Mobile: logo and sound toggle take the bottom corners; credits sit above them. */
+    .footer-frame {
+        bottom: calc(5vh + 3.25rem);
+    }
+    .footer-copyright {
+        font: normal normal 10px/1.6 var(--font-p);
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: rgb(226 232 240 / 0.55);
+    }
+    .footer-logo {
+        position: fixed;
+        left: var(--frame-x);
+        bottom: 5vh;
+        z-index: 20;
+        color: rgb(255 255 255 / 0.7);
+        transition:
+            opacity 600ms ease,
+            color 300ms ease;
+    }
+    .footer-logo:hover {
+        color: rgb(255 255 255 / 0.95);
+    }
+    @media screen and (min-width: 62em) {
+        .footer-frame {
+            bottom: calc(var(--bar-h) + max(5vh, 2.5rem));
+        }
+        .footer-copyright {
+            font-size: 12px;
+        }
+        .footer-logo {
+            bottom: calc(var(--bar-h) / 2);
+            transform: translateY(50%);
+        }
+    }
+</style>

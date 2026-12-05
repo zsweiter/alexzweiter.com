@@ -19,8 +19,10 @@ const { pathname } = Astro.url;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-const pageClass = pathname === '/' ? 'page-home' : `page-${pathname.replace(/\//g, '').toLowerCase()}`;
-const page = pathname === '/' ? 'home' : pathname.replace(/\//g, '').toLowerCase();
+// Strip the locale prefix so /es and /pt resolve to the same page names as /.
+const barePath = pathname.replace(/^\/(es|pt)(?=\/|$)/, '').replace(/\/+$/, '') || '/';
+const page = barePath === '/' ? 'home' : barePath.replace(/\//g, '').toLowerCase();
+const pageClass = `page-${page}`;
 
 const canonicalUrl = new URL(pathname, Astro.site).href;
 const ogLocale = lang === 'pt' ? 'pt_BR' : lang === 'es' ? 'es_ES' : 'en_US';
@@ -30,7 +32,7 @@ const jsonLd = {
     '@type': 'Person',
     name: 'Alex Zweiter',
     url: Astro.site?.href || 'https://alexzweiter.com',
-    jobTitle: 'Full Stack Engineer',
+    jobTitle: 'Software Engineer',
     description: description,
     sameAs: [
         'https://github.com/alexzweiter',
@@ -93,40 +95,27 @@ const jsonLd = {
         <script>
             import { galaxy } from '@/webgl/background';
 
-            let previousPage: any = null;
+            // Runs right after the new page is swapped in, before it paints.
+            document.addEventListener('astro:after-swap', () => {
+                document.body.classList.add('nav-arrival');
+            });
 
             document.addEventListener('astro:page-load', a => {
-                const timeout = window.loaded ? 500 : 1000;
-                setTimeout(() => {
-                    document.body.classList.add('page-loaded');
-                }, timeout);
+                // First visit: the letterbox opens with the background, then the content.
+                // Arriving by navigation: bars simply fade in at their final size.
+                const first = !window.loaded;
+                setTimeout(() => document.body.classList.add('frame-open'), first ? 150 : 50);
+                setTimeout(() => document.body.classList.add('page-loaded'), first ? 2000 : 700);
 
                 const page = document.body.getAttribute('data-galaxy') || 'home';
-                const isMusicPage = page === 'music';
-                galaxy.setMusicPage(isMusicPage);
+                galaxy.setScene(page);
 
-                if (isMusicPage) {
+                if (page === 'music') {
                     const audioPlayer = document.getElementById('audio-player') as HTMLAudioElement;
                     if (audioPlayer) {
                         galaxy.connectAudio(audioPlayer);
                     }
                 }
-
-                if (page === 'home') {
-                    if (previousPage && previousPage !== 'home') {
-                        // galaxy.restoreFromDisperse(1.2);
-                    } else if (galaxy.isLastImageLoaded(galaxy.MAIN_TEXTURE)) {
-                        galaxy.reinit();
-                    }
-                } else {
-                    // if (previousPage === 'home' || previousPage === null) {
-                    //     galaxy.disperseTexture(1.0);
-                    // } else {
-                    //     galaxy.disperseTexture(0.8);
-                    // }
-                }
-
-                previousPage = page;
 
                 document.querySelectorAll('[data-ws-staggered]').forEach(item => {
                     Array.from(item.children).forEach((a, index) => {
@@ -153,30 +142,25 @@ const jsonLd = {
             const audioPlayer = document.getElementById('audio-player') as HTMLAudioElement & { index: number };
 
             window.audio = audioPlayer;
-            window.AppEvent.listen('audio:play', ({ src, index, track }: any) => {
-                // galaxy.zoomReset();
-                // galaxy.fadedPauseSound().then(() => {
-                //     audioPlayer.src = src;
-                //     audioPlayer.index = index;
-                //     audioPlayer.onloadeddata = () => {
-                //         audioPlayer.play();
-                //     };
-                // });
-                // galaxy.setPoster(track.poster);
+            window.AppEvent.listen('audio:play', ({ src, index }: any) => {
+                galaxy.duckSound(true);
+                audioPlayer.src = src;
+                audioPlayer.index = index;
+                audioPlayer.play().catch(e => console.warn('Track could not play:', e));
             });
 
-            window.AppEvent.listen('audio:resume', ({ track }: any) => {
-                // galaxy.fadedPauseSound().then(() => {
-                //     audioPlayer.play();
-                // });
-                // galaxy.setPoster(track.poster);
+            window.AppEvent.listen('audio:resume', () => {
+                galaxy.duckSound(true);
+                audioPlayer.play().catch(e => console.warn('Track could not play:', e));
             });
 
             window.AppEvent.listen('audio:pause', () => {
-                // audioPlayer.pause();
-                // galaxy.fadedResumeSound();
-                // galaxy.restoreBackgroundTexture();
-                // galaxy.disposePoster();
+                audioPlayer.pause();
+                galaxy.duckSound(false);
+            });
+
+            audioPlayer.addEventListener('ended', () => {
+                galaxy.duckSound(false);
             });
 
             window.AppEvent.listen('audio:seek', (percentage: number) => {

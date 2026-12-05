@@ -13,21 +13,21 @@ const { seo } = Astro.props;
 const tracks = [
     {
         title: 'Kill ’Em With Kindness',
-        artist: 'Selena Gomez — Zweiter Remix (Demo)',
+        artist: 'Selena Gomez — Zweiter Bootleg (Demo)',
         _poster: '/textures/snow-bg.jpg',
         poster: '/posters/kill-em-with-kidness.png',
         src: '/music/selena.mp3'
     },
     {
         title: 'Apollo',
-        artist: 'Timebelle — Zweiter Remix (Demo)',
+        artist: 'Timebelle — Zweiter Bootleg (Demo)',
         _poster: '/textures/planet-red.png',
         poster: '/posters/apollo.png',
         src: '/music/timebelle.mp3'
     },
     {
         title: 'Uncover',
-        artist: 'Zara Larsson — Zweiter Remix (Demo)',
+        artist: 'Zara Larsson — Zweiter Bootleg (Demo)',
         _poster: '/textures/snow-bg.jpg',
         poster: '/textures/unquarters.jpg',
         src: '/music/zara.mp3'
@@ -42,14 +42,9 @@ const tracks = [
 ---
 
 <Layout title={seo.title} description={seo.description}>
-    <section
-        class="w-full min-h-screen flex flex-col items-center justify-center pointer-events-none pt-24"
-        id="music-root"
-        data-galaxy="music"
-    >
-        <div class="z-10 text-center pointer-events-auto mix-blend-difference w-full max-w-2xl px-6" data-ws-fade>
-            <SoundPLayer playlist={tracks} />
-        </div>
+    <!-- The player is position:fixed, so it must not sit inside a transformed (data-ws-*) wrapper. -->
+    <section class="w-full min-h-screen" id="music-root" data-galaxy="music">
+        <SoundPLayer playlist={tracks} />
     </section>
 
     <!-- DATASTORE -->
@@ -74,6 +69,33 @@ const tracks = [
         currentTime: 0,
         duration: 0,
         playlist: JSON.parse(document.getElementById('music-data')?.textContent || '[]'),
+        playlistOpen: false,
+
+        togglePlaylist() {
+            this.playlistOpen = !this.playlistOpen;
+        },
+        closePlaylist() {
+            this.playlistOpen = false;
+        },
+        get playerClass() {
+            return { 'is-open': this.playlistOpen };
+        },
+        get expandedAttr() {
+            return this.playlistOpen ? 'true' : 'false';
+        },
+        get playLabel() {
+            return this.isPlaying ? 'Pause' : 'Play';
+        },
+        get progressPercent() {
+            return Math.round(this.progress * 100);
+        },
+        get progressStyle() {
+            return `--p: ${(this.progress * 100).toFixed(2)}%`;
+        },
+        rowClass(index: number) {
+            const active = index === this.currentTrackIndex;
+            return { 'is-active': active, 'is-playing': active && this.isPlaying };
+        },
 
         playTrack(index: number) {
             if (index !== this.currentTrackIndex) {
@@ -160,6 +182,27 @@ const tracks = [
 
         if (root && state) {
             hydrate(root, state);
+        }
+
+        // Playlist closes on Escape or a click outside the player.
+        const player = root?.querySelector('.player');
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && state.closePlaylist();
+        const onPointer = (e: PointerEvent) => {
+            if (player && !player.contains(e.target as Node)) state.closePlaylist();
+        };
+        document.addEventListener('keydown', onKey);
+        document.addEventListener('pointerdown', onPointer);
+        document.addEventListener('astro:before-swap', () => {
+            document.removeEventListener('keydown', onKey);
+            document.removeEventListener('pointerdown', onPointer);
+        }, { once: true });
+
+        const audio = window.audio as (HTMLAudioElement & { _endBound?: boolean }) | null;
+        if (audio && !audio._endBound) {
+            audio._endBound = true;
+            audio.addEventListener('ended', () => {
+                state.isPlaying = false;
+            });
         }
     });
 </script>
