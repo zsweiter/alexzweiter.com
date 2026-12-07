@@ -166,26 +166,28 @@ const tracks = [
 
     provide('audioState', state);
 
+    // This module runs once, but 'astro:page-load' fires on every page of the
+    // visit: global listeners are registered here, once, not per navigation
+    // (they used to pile up with each page change).
+    window.AppEvent.listen('audio:progress', (data: any) => {
+        state.progress = data.progress;
+        state.currentTime = data.currentTime;
+        state.duration = data.duration;
+    });
+
     document.addEventListener('astro:page-load', () => {
-        const root = document.getElementById('music-root') as HTMLElement;
+        const root = document.getElementById('music-root') as HTMLElement | null;
+        if (!root) return; // not on /music
 
         if (window.audio) {
             state.currentTrackIndex = window.audio.index || 0;
             state.isPlaying = !window.audio.paused;
         }
 
-        window.AppEvent.listen('audio:progress', (data: any) => {
-            state.progress = data.progress;
-            state.currentTime = data.currentTime;
-            state.duration = data.duration;
-        });
-
-        if (root && state) {
-            hydrate(root, state);
-        }
+        hydrate(root, state);
 
         // Playlist closes on Escape or a click outside the player.
-        const player = root?.querySelector('.player');
+        const player = root.querySelector('.player');
         const onKey = (e: KeyboardEvent) => e.key === 'Escape' && state.closePlaylist();
         const onPointer = (e: PointerEvent) => {
             if (player && !player.contains(e.target as Node)) state.closePlaylist();

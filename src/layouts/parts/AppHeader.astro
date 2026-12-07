@@ -43,21 +43,39 @@ const fullMenu = [
 ---
 
 <nav class="w-screen pointer-events-none">
-    {isHome && (
-        <button id="sound-toggle" class="sound-toggle pointer-events-auto" type="button" aria-label="Unmute music" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <button
+        id="sound-toggle"
+        class:list={['sound-toggle pointer-events-auto', isHome ? 'is-home' : 'is-page']}
+        type="button"
+        aria-label="Unmute music"
+        aria-pressed="false"
+    >
+        <!-- Home: speaker + wave. Other pages: the wave alone. Flat when muted, flowing while the music plays. -->
+        {isHome && (
+            <svg class="sound-speaker" viewBox="2 4 10 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
                 <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-                <g class="sound-off">
-                    <line x1="22" y1="9" x2="16" y2="15" />
-                    <line x1="16" y1="9" x2="22" y2="15" />
-                </g>
-                <g class="sound-on">
-                    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                    <path d="M18.5 5.5a9 9 0 0 1 0 13" />
-                </g>
             </svg>
-        </button>
-    )}
+        )}
+        <svg class="sound-wave-icon" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+            <defs>
+                <linearGradient id="sound-wave-fade" x1="0" x2="1" y1="0" y2="0">
+                    <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                    <stop offset="0.25" stop-color="#fff" />
+                    <stop offset="0.75" stop-color="#fff" />
+                    <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                </linearGradient>
+                <mask id="sound-wave-mask">
+                    <rect width="24" height="12" fill="url(#sound-wave-fade)" />
+                </mask>
+            </defs>
+            <g mask="url(#sound-wave-mask)">
+                <g class="sound-wave-amp">
+                    <path class="sound-wave sound-wave-a" stroke-width="1.4" d="M-12 6 Q-9 1 -6 6 T0 6 T6 6 T12 6 T18 6 T24 6 T30 6 T36 6" />
+                    <path class="sound-wave sound-wave-b" stroke-width="1" d="M-12 6 Q-9 9 -6 6 T0 6 T6 6 T12 6 T18 6 T24 6 T30 6 T36 6" />
+                </g>
+            </g>
+        </svg>
+    </button>
     {
         isHome ? (
             <div class="app-nav-items flex items-center justify-center gap-8 lg:gap-28 font-p tracking-widest pointer-events-auto mx-auto opacity-0">
@@ -86,20 +104,12 @@ const fullMenu = [
                 <Link href="/" class="group a-logo transition-slide-down rotate-90">
                     <Logo class={'size-14 text-primary-400'} />
                 </Link>
-                <div class="lang-picker-wrapper relative">
-                    <LanguagePicker class:list={'rotate-90'}/>
-                </div>
             </div>
 
             <div class="mobile-menu-left fixed top-0 left-0 z-50 flex items-center w-full justify-between px-5 py-4">
-                <div class="flex items-center gap-4">
-                    <Link href="/" class="group a-logo transition-slide-down">
-                        <Logo class={'size-10 text-primary-400'} />
-                    </Link>
-                    <div class="lang-picker-wrapper relative">
-                        <LanguagePicker />
-                    </div>
-                </div>
+                <Link href="/" class="group a-logo transition-slide-down">
+                    <Logo class={'size-10 text-primary-400'} />
+                </Link>
                 <button id="hamburger-btn" class="hamburger-btn mobile-only flex flex-col gap-1.5 justify-center items-end group pointer" aria-label="Menu">
                     <div class="burger-line w-8 bg-slate-200 transition-all duration-300"></div>
                     <div class="burger-line w-5 bg-slate-200 transition-all duration-300 group-hover:w-8"></div>
@@ -120,6 +130,7 @@ const fullMenu = [
                         )
                     })}
                 </div>
+                <LanguagePicker class="mobile-locale" />
             </div>
         )
     }
@@ -128,21 +139,27 @@ const fullMenu = [
 <script>
     import { galaxy } from '@/webgl/background';
 
+    const renderSoundToggle = () => {
+        const button = document.getElementById('sound-toggle');
+        if (!button) return;
+        const muted = galaxy.isSoundMuted();
+        button.setAttribute('aria-pressed', String(!muted));
+        button.setAttribute('aria-label', muted ? 'Unmute music' : 'Mute music');
+    };
+
+    // Music started on the visitor's first interaction: reflect it on the button.
+    document.addEventListener('ambient:change', renderSoundToggle);
+
     document.addEventListener('astro:page-load', () => {
         const button = document.getElementById('sound-toggle');
         if (!button || button.dataset.bound) return;
         button.dataset.bound = 'true';
 
-        const render = () => {
-            const muted = galaxy.isSoundMuted();
-            button.setAttribute('aria-pressed', String(!muted));
-            button.setAttribute('aria-label', muted ? 'Unmute music' : 'Mute music');
-        };
-
-        render();
+        renderSoundToggle();
         button.addEventListener('click', () => {
+            // An explicit choice: from now on (this visit) autoplay never overrides it.
             galaxy.setSoundMuted(!galaxy.isSoundMuted());
-            render();
+            renderSoundToggle();
         });
     });
 
@@ -194,33 +211,12 @@ const fullMenu = [
                 mobileMenu && mobileMenu.classList.remove('is-scrolling');
             }
         });
-
-        document.querySelectorAll('.lang-picker-wrapper').forEach(wrapper => {
-            const btn = wrapper.querySelector('.lang-btn');
-            const dropdown = wrapper.querySelector('.lang-dropdown');
-            
-            btn?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dropdown?.classList.toggle('opacity-100');
-                dropdown?.classList.toggle('visible');
-                dropdown?.classList.toggle('invisible');
-            });
-        });
-
-        document.addEventListener('click', () => {
-            document.querySelectorAll('.lang-dropdown').forEach(dropdown => {
-                dropdown.classList.remove('opacity-100', 'visible');
-                dropdown.classList.add('invisible');
-            });
-        });
     })
 </script>
 
 <style is:global>
     .sound-toggle {
         position: fixed;
-        top: 5vh;
-        right: var(--frame-x, 5vw);
         z-index: 25;
         width: 2.75rem;
         height: 2.75rem;
@@ -235,37 +231,94 @@ const fullMenu = [
             color 300ms ease;
     }
     .page-loaded .sound-toggle {
-        opacity: 0.75;
+        opacity: 0.8;
     }
     .page-loaded .sound-toggle:hover,
     .sound-toggle:focus-visible {
         opacity: 1;
         color: var(--color-primary-500, #67e8f9);
     }
-    /* Mobile: bottom-right corner, on the same line as the logo (bottom-left). */
-    @media screen and (max-width: 61.99em) {
-        .sound-toggle {
-            top: auto;
-            bottom: calc(5vh - 2px); /* centre matches the 40px logo */
-        }
+
+    /* Home. The hit area keeps its padding; the drawn wave sits on the frame edge. */
+    .sound-toggle.is-home {
+        right: calc(var(--frame-x, 5vw) - 0.6rem); /* minus the padding: the drawn icon sits on the frame edge */
+        /* Mobile: bottom-right corner, on the same line as the logo (bottom-left). */
+        bottom: calc(5vh + 1.25rem);
+        transform: translateY(50%);
+    }
+    /* Other pages, mobile: in the top bar, just left of the hamburger. */
+    .sound-toggle.is-page {
+        top: 2.25rem;
+        right: 3.4rem;
+        transform: translateY(-50%);
     }
     @media screen and (min-width: 62em) {
-        /* Centred inside the top letterbox bar. */
-        .sound-toggle {
+        /* Home: centred inside the top letterbox bar. */
+        .sound-toggle.is-home {
             top: calc(var(--bar-h) / 2);
+            bottom: auto;
             transform: translateY(-50%);
         }
+        /* Other pages: above the logo that heads the vertical menu, on its axis
+           (rail at right: 5vw, top: 5vh, 3.5rem thick: axis at 5vw - 1.75rem). */
+        .sound-toggle.is-page {
+            top: max(2.5vh, 1.25rem);
+            right: calc(5vw - 1.75rem);
+            transform: translate(50%, -50%);
+        }
     }
-    .sound-toggle svg {
+
+    /* Home: speaker cone beside the wave. */
+    .sound-toggle.is-home {
+        width: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+    .sound-speaker {
+        width: auto;
+        height: 1.1rem;
+        flex: none;
+    }
+    .sound-toggle.is-home .sound-wave-icon {
+        width: 1.5rem;
+        flex: none;
+    }
+
+    /* The wave. SVG user units (viewBox 24x12), not screen pixels. */
+    .sound-wave-icon {
         width: 100%;
-        height: 100%;
+        height: auto;
+        overflow: hidden;
     }
-    .sound-toggle .sound-on,
-    .sound-toggle[aria-pressed='true'] .sound-off {
-        display: none;
+    .sound-wave-amp {
+        transform-box: view-box;
+        transform-origin: 12px 6px;
+        transform: scaleY(0.12);
+        transition: transform 700ms cubic-bezier(0.34, 1.3, 0.64, 1);
     }
-    .sound-toggle[aria-pressed='true'] .sound-on {
-        display: inline;
+    .sound-toggle[aria-pressed='true'] .sound-wave-amp {
+        transform: scaleY(1);
+    }
+    .sound-wave-a {
+        animation: sound-wave-flow 1.6s linear infinite paused;
+    }
+    .sound-wave-b {
+        opacity: 0.45;
+        animation: sound-wave-flow 2.6s linear infinite reverse paused;
+    }
+    .sound-toggle[aria-pressed='true'] .sound-wave {
+        animation-play-state: running;
+    }
+    @keyframes sound-wave-flow {
+        to {
+            transform: translateX(-12px); /* one wavelength, in user units */
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .sound-wave {
+            animation: none !important;
+        }
     }
 
     .app-nav-items,
@@ -287,7 +340,7 @@ const fullMenu = [
         display: none; /* hide on mobile */
     }
     .nav-link {
-        font: normal normal 14px/1.25 var(--font-p);
+        font: normal normal 0.875rem/1.25 var(--font-p);
         text-transform: uppercase;
     }
     .nav-link[aria-current='page'] {
@@ -309,7 +362,7 @@ const fullMenu = [
     /* letter-spacing leaves trailing space after the last letter: the same
        amount on the left keeps kicker and label optically centred. */
     .nav-kicker {
-        font-size: 9px;
+        font-size: 0.5625rem;
         letter-spacing: 0.3em;
         padding-left: 0.3em;
         color: rgb(226 232 240 / 0.45);
@@ -318,9 +371,14 @@ const fullMenu = [
     .nav-credit:hover .nav-kicker {
         color: rgb(226 232 240 / 0.75);
     }
+    /* Mobile home: keep the kickers, a bit tighter so the three credits fit. */
     @media screen and (max-width: 40em) {
+        .app-nav-items {
+            gap: 1.25rem;
+        }
         .nav-kicker {
-            display: none;
+            letter-spacing: 0.18em;
+            padding-left: 0.18em;
         }
     }
 
@@ -338,8 +396,8 @@ const fullMenu = [
     }
 
     .app-nav-items-left {
-        left: 20px; 
-        top: 20px;
+        left: 1.25rem; 
+        top: 1.25rem;
         right: auto;
         flex-direction: row; 
     }
@@ -401,7 +459,7 @@ const fullMenu = [
         );
     }
     .mobile-nav-link {
-        font: normal normal 34px/1.25 var(--font-p);
+        font: normal normal 2.125rem/1.25 var(--font-p);
         text-transform: uppercase;
         opacity: 0;
         word-spacing: -0.25em;
@@ -409,7 +467,7 @@ const fullMenu = [
         transition-delay: var(--x-delay, 0ms);
     }
     .is-open .mobile-nav-link[aria-current='page'] {
-        font-size: 40px;
+        font-size: 2.5rem;
         opacity: 0.8;
     }
     .is-open .mobile-nav-link {
@@ -428,13 +486,13 @@ const fullMenu = [
         transform-origin: center;
     }
     #hamburger-btn.is-open .burger-line:nth-child(1) {
-        transform: rotate(45deg) translate(6px, 4px);
+        transform: rotate(45deg) translate(0.375rem, 0.25rem);
     }
     #hamburger-btn.is-open .burger-line:nth-child(2) {
         opacity: 0;
     }
     #hamburger-btn.is-open .burger-line:nth-child(3) {
-        transform: rotate(-45deg) translate(6px, -4px);
+        transform: rotate(-45deg) translate(0.375rem, -0.25rem);
     }
 
     @media screen and (min-width: 62em) {
@@ -448,7 +506,7 @@ const fullMenu = [
             padding-left: 0.5em;
         }
         .nav-kicker {
-            font-size: 11px;
+            font-size: 0.6875rem;
         }
         .app-nav-items {
             top: 20vh;
@@ -473,17 +531,15 @@ const fullMenu = [
         .mobile-only, .mobile-menu-left {
             display: none;
         }
-
-        .lang-picker-wrapper {
-            position: relative;
-        }
-        .lang-dropdown {
-            min-width: 120px;
-            right: 0;
-        }
     }
 
-    .lang-dropdown {
-        min-width: 4ch;
+    /* Locale switch inside the mobile menu, under the links. */
+    .mobile-locale {
+        pointer-events: inherit; /* only clickable while the menu is open */
+        position: absolute;
+        left: 50%;
+        bottom: max(8vh, 3rem);
+        transform: translateX(-50%);
+        font-size: 0.75rem;
     }
 </style>

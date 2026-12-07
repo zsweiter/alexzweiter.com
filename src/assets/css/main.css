@@ -143,6 +143,13 @@ body {
         --bar-h: 10vh;
     }
 }
+/* Small phones (iPhone SE / mini class, < 375px): everything sized in rem/em
+   shrinks a little. Percentage keeps the user's browser font setting. */
+@media screen and (max-width: 374.98px) {
+    html {
+        font-size: 93.75%; /* 15px */
+    }
+}
 
 .vignette-panel {
     position: fixed;
@@ -335,14 +342,14 @@ body:not(.page-home) footer {
 
     to {
         opacity: 0;
-        transform: translateY(-20px);
+        transform: translateY(-1.25rem);
     }
 }
 
 @keyframes fadeDown {
     from {
         opacity: 0;
-        transform: translateY(-20px);
+        transform: translateY(-1.25rem);
     }
 
     to {

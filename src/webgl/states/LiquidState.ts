@@ -23,6 +23,13 @@ const POSE_SPEED = 1.4; // higher = faster pose change
 const INTRO_DURATION = 6.2;
 const FINAL_FOV = 30;
 
+// Mobile home only: the ribbon rests low on the screen, rises slowly to the
+// middle and sinks back, in a loop. Rest depth is a fraction of the visible
+// half-height; one full cycle (up and back down) takes DRIFT_PERIOD seconds.
+const MOBILE_MAX_WIDTH = 992; // 62em: same breakpoint as the CSS
+const DRIFT_REST = 0.55;
+const DRIFT_PERIOD = 18;
+
 interface Ribbon {
     seed: number;
     width: number;
@@ -76,6 +83,10 @@ export class LiquidState implements SceneState {
 
     private elapsed = INTRO_DURATION;
     private finalDistance = 18;
+    private mobile = false;
+    private halfHeight = 5;
+    private drift = 0;
+    private driftWeight = 0;
     private camPos = new THREE.Vector3();
     private camEnd = new THREE.Vector3();
     private camStart = new THREE.Vector3();
@@ -132,6 +143,8 @@ export class LiquidState implements SceneState {
     layout(camera: THREE.PerspectiveCamera) {
         // Keep ~16 world units of ribbon across the frame; portrait screens back off.
         this.finalDistance = THREE.MathUtils.clamp(8.2 / (0.268 * camera.aspect), 14, 38);
+        this.halfHeight = this.finalDistance * Math.tan(THREE.MathUtils.degToRad(FINAL_FOV / 2));
+        this.mobile = window.innerWidth < MOBILE_MAX_WIDTH;
     }
 
     /** 'home' or 'side'. `instant` skips the animation (first page of the visit). */
@@ -187,7 +200,20 @@ export class LiquidState implements SceneState {
         this.ribbons.rotation.x += (-ctx.input.y * 0.06 - this.ribbons.rotation.x) * 0.04;
         this.ribbons.rotation.z = SIDE_POSE.roll * p;
         this.ribbons.position.x = SIDE_POSE.x * p;
-        this.ribbons.position.y = SIDE_POSE.y * p - ctx.scroll * 1.4;
+        this.ribbons.position.y = SIDE_POSE.y * p - ctx.scroll * 1.4 + this.mobileDrift(ctx, p);
+    }
+
+    /** Mobile home loop: starts at rest (low), rises to the middle, sinks back. */
+    private mobileDrift(ctx: FrameContext, pose: number) {
+        // Settles in as the intro ends; only on the home pose.
+        const settled = smooth(span(this.elapsed, INTRO_DURATION - 1.5, INTRO_DURATION));
+        const weight = this.mobile ? settled * (1 - pose) : 0;
+        this.driftWeight += (weight - this.driftWeight) * (1 - Math.exp(-ctx.dt * 1.5));
+        if (this.driftWeight < 1e-3) return 0;
+
+        if (settled > 0) this.drift += ctx.dt * (ctx.reducedMotion ? 0.3 : 1);
+        const rise = 0.5 - 0.5 * Math.cos((this.drift / DRIFT_PERIOD) * Math.PI * 2);
+        return -this.halfHeight * DRIFT_REST * (1 - rise) * this.driftWeight;
     }
 
     private updateCamera(ctx: FrameContext, t: number, reveal: number) {

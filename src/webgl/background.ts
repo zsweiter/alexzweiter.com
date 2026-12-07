@@ -14,6 +14,10 @@ class NebulaBackground {
     private mediaAnalyser: AnalyserNode | null = null;
     private connectedMedia: HTMLMediaElement | null = null;
     private ambient = new AmbientSound('/music/background.mp3', () => this.getAudioContext(), 0.5);
+    // In memory only (resets on reload): once the visitor mutes/unmutes by hand,
+    // the first-interaction autoplay never overrides that choice.
+    private soundChosen = false;
+    private autoplayArmed = false;
 
     public setup(target: HTMLElement) {
         if (this.engine) return;
@@ -24,6 +28,7 @@ class NebulaBackground {
         this.engine.activate(this.page === 'music' ? this.planet.id : this.liquid.id);
         this.syncAnalyser();
         this.engine.start();
+        this.armAutoplay();
     }
 
     public setScene(page: string) {
@@ -63,7 +68,8 @@ class NebulaBackground {
     }
 
     /** Background music: muted until the user unmutes it (call from a click). */
-    public setSoundMuted(muted: boolean) {
+    public setSoundMuted(muted: boolean, explicit = true) {
+        if (explicit) this.soundChosen = true;
         const done = this.ambient.setMuted(muted);
         this.syncAnalyser();
         return done;
@@ -86,6 +92,34 @@ class NebulaBackground {
     public destroy() {
         this.engine?.dispose();
         this.engine = null;
+    }
+
+    /**
+     * Browsers only allow audio after a user gesture, so the background music
+     * starts on the first interaction (click, tap or key), unless the visitor
+     * already chose mute/unmute with the sound button.
+     */
+    private armAutoplay() {
+        if (this.autoplayArmed) return;
+        this.autoplayArmed = true;
+
+        const events = ['pointerup', 'touchend', 'keydown'] as const;
+        const disarm = () => events.forEach(type => window.removeEventListener(type, onGesture, true));
+
+        const onGesture = (e: Event) => {
+            if (this.soundChosen) return disarm();
+            // The sound button decides on its own click.
+            if ((e.target as Element | null)?.closest?.('#sound-toggle')) return;
+            if (e instanceof KeyboardEvent && e.key === 'Escape') return;
+            // Not a gesture the browser accepts for audio yet (e.g. a scroll-ending touch): keep waiting.
+            if (navigator.userActivation && !navigator.userActivation.isActive) return;
+
+            disarm();
+            this.setSoundMuted(false, false);
+            document.dispatchEvent(new CustomEvent('ambient:change'));
+        };
+
+        events.forEach(type => window.addEventListener(type, onGesture, { capture: true, passive: true }));
     }
 
     private getAudioContext() {

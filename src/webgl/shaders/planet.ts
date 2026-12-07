@@ -187,7 +187,7 @@ void main() {
   // Emissive. Fissures are cool cyan across the planet and only run red-hot
   // inside the volcanic patches (hotter, more orange where the crack is deepest).
   // Kept low on purpose: a dark planet with glowing detail, not a lamp.
-  float pulse = 0.9 + 0.1 * sin(uTime * 1.3) + uBass * 0.6;
+  float pulse = 0.9 + 0.1 * sin(uTime * 1.3) + uBass * 0.25; // glow follows the bass gently: no strobe under bloom
   float lavaFlicker = 0.85 + 0.15 * sin(uTime * 2.3 + h * 14.0);
   vec3 lava = mix(uFissure, vec3(1.0, 0.55, 0.18), smoothstep(0.6, 1.0, fissure) * 0.6);
 

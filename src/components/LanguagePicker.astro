@@ -1,104 +1,78 @@
 ---
-import { computeCurrentLocale } from '@/i18n/utils';
-import { getLangFromUrl } from '@/i18n/utils';
-import Languages from '@/components/icons/Languages.astro';
+/**
+ * Locale switch styled as a poster credit line: "EN · ES · PT".
+ * Plain links (no dropdown): each keeps the current page in the other locale.
+ */
+import { computeCurrentLocale, getLangFromUrl } from '@/i18n/utils';
+import { languages } from '@/i18n/ui';
 
+interface Props {
+    class?: string;
+}
+
+const { class: className } = Astro.props;
 const url = Astro.url;
-const currentLang = getLangFromUrl(url);
-const languages = [
-    { code: 'en', label: 'English', iso: 'EN', icon: '🇬🇧', path: computeCurrentLocale(url, 'en') },
-    { code: 'es', label: 'Español', iso: 'ES', icon: '🇪🇸', path: computeCurrentLocale(url, 'es') },
-    { code: 'pt', label: 'Português', iso: 'PT', icon: '🇵🇹', path: computeCurrentLocale(url, 'pt') }
-];
-
-const { onChange, class: className } = Astro.props;
-const current = currentLang;
+const current = getLangFromUrl(url);
+const codes = ['en', 'es', 'pt'] as const;
 ---
 
-<!-- <div class="relative inline-block text-left">
-    <button
-        class="flex items-center justify-between w-40 px-4 py-2 bg-slate-100 border border-slate-300 rounded-md text-slate-700 hover:border-primary-500 hover:ring-1 hover:ring-primary-500 transition"
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded="false"
-        id="language-picker-button"
-        onclick="document.getElementById('language-picker-list').classList.toggle('hidden')"
-    >
-        <span>
-            <Languages class="size-4" />
-        </span>
-        <span class="flex items-center gap-2">
-            <span>{languages.find(lang => lang.code === current)?.iso}</span>
-        </span>
-        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-        </svg>
-    </button>
-
-    <ul
-        id="language-picker-list"
-        class="hidden absolute mt-1 w-full bg-slate-200/20 border border-primary-300 rounded-md shadow-lg z-10"
-        role="listbox"
-        aria-labelledby="language-picker-button"
-    >
-        {
-            languages.map(lang => (
-                <li
-                    role="option"
-                    class="cursor-pointer flex items-center gap-2 px-4 py-2 hover:bg-primary-50 hover:text-primary-600 transition"
+<nav class:list={['locale-switch', className]} aria-label="Language">
+    {
+        codes.map((code, i) => (
+            <>
+                {i > 0 && (
+                    <span class="locale-sep" aria-hidden="true">
+                        ·
+                    </span>
+                )}
+                <a
+                    href={computeCurrentLocale(url, code)}
+                    hreflang={code}
+                    lang={code}
+                    title={languages[code]}
+                    aria-current={code === current ? 'true' : undefined}
+                    class:list={['locale-link', { 'is-active': code === current }]}
                 >
-                    <a href={lang.path}>{lang.label}</a>
-                </li>
-            ))
-        }
-    </ul>
-</div> -->
-<div class:list={['lang-picker-wrapper relative inline-block text-left', className]}>
-    <button
-        class="lang-btn cursor-pointer min-w-[4ch]"
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded="false"
-        id="language-picker-button"
-    >
-        <span class="flex items-center gap-2 flex-col">
-            <Languages class="size-4" />
-            <span class="text-sm">{languages.find(lang => lang.code === current)?.iso}</span>
-        </span>
-    </button>
+                    {code.toUpperCase()}
+                </a>
+            </>
+        ))
+    }
+</nav>
 
-    <ul
-        id="language-picker-list"
-        class="lang-dropdown absolute mt-1 w-full bg-slate-200/50 border border-primary-400 rounded-md shadow-lg z-10 opacity-0 invisible transition-all duration-200"
-        role="listbox"
-        aria-labelledby="language-picker-button"
-    >
-        {
-            languages.map(lang => (
-                <li
-                    role="option"
-                    aria-selected={lang.code === current}
-                    class:list={[
-                        'cursor-pointer flex items-center gap-2 p-2 hover:bg-primary-50 hover:text-primary-600 transition',
-                        lang.code === current && 'bg-primary-100/50 text-primary-700'
-                    ]}
-                >
-                    <a href={lang.path} title={lang.label} class:list={[lang.code === current && 'font-semibold']}>
-                        {lang.icon}
-                    </a>
-                </li>
-            ))
+<style is:global>
+    .locale-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65em;
+        font: normal normal 0.75rem/1 var(--font-p);
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        pointer-events: auto;
+        margin-right: -0.3em; /* trailing letter-spacing: right edge on the frame */
+    }
+    .locale-link {
+        /* trailing letter-spacing compensated on the left: optically centred */
+        padding: 0.6em 0 0.6em 0.3em;
+        color: rgb(226 232 240 / 0.6);
+        transition:
+            color 300ms ease,
+            text-shadow 300ms ease;
+    }
+    .locale-link:hover,
+    .locale-link:focus-visible {
+        color: rgb(255 255 255 / 0.95);
+    }
+    .locale-link.is-active {
+        color: rgb(255 255 255 / 0.95);
+        text-shadow: 0 0 0.75rem rgb(90 185 255 / 0.45);
+    }
+    .locale-sep {
+        color: rgb(226 232 240 / 0.4);
+    }
+    @media screen and (min-width: 62em) {
+        .locale-switch {
+            font-size: 0.8125rem;
         }
-    </ul>
-</div>
-
-<script>
-    document.addEventListener('astro:page-load', () => {
-        const list = document.getElementById('language-picker-list');
-        const btn = document.getElementById('language-picker-button');
-        btn?.addEventListener('click', () => {
-            list?.classList.toggle('opacity-0');
-            list?.classList.toggle('visible');
-        });
-    });
-</script>
+    }
+</style>

@@ -96,8 +96,8 @@ const { playlist = [] } = Astro.props;
         z-index: 20;
         left: 50%;
         bottom: max(5vh, 1.5rem);
-        width: min(440px, calc(100vw - 2rem));
-        transform: translate(-50%, 12px);
+        width: min(27.5rem, calc(100vw - 2rem));
+        transform: translate(-50%, 0.75rem);
         padding: 1.25rem 1.4rem 1.05rem;
         color: var(--player-fg);
         background: linear-gradient(180deg, rgb(3 12 16 / 0.42), rgb(3 12 16 / 0.22));
@@ -118,7 +118,7 @@ const { playlist = [] } = Astro.props;
         .player {
             left: var(--frame-x, 5vw);
             bottom: 7vh;
-            transform: translateY(12px);
+            transform: translateY(0.75rem);
         }
         .page-loaded .player {
             transform: translateY(0);
@@ -136,7 +136,7 @@ const { playlist = [] } = Astro.props;
         align-items: center;
         gap: 0.8rem;
         margin-bottom: 1.1rem;
-        font: normal 11px/1 var(--font-p);
+        font: normal 0.6875rem/1 var(--font-p);
         letter-spacing: 0.3em;
         text-transform: uppercase;
         color: var(--player-dim);
@@ -152,8 +152,8 @@ const { playlist = [] } = Astro.props;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 5px;
-        width: 24px;
+        gap: 0.3125rem;
+        width: 1.5rem;
     }
     .player-menu-icon i {
         display: block;
@@ -166,28 +166,28 @@ const { playlist = [] } = Astro.props;
         transform-origin: center;
     }
     .player-menu-icon i:nth-child(1) {
-        width: 24px;
+        width: 1.5rem;
     }
     .player-menu-icon i:nth-child(2) {
-        width: 16px;
+        width: 1rem;
     }
     .player-menu-icon i:nth-child(3) {
-        width: 9px;
+        width: 0.5625rem;
     }
     .player-menu:hover .player-menu-icon i {
-        width: 24px;
+        width: 1.5rem;
     }
     .player-menu[aria-expanded='true'] .player-menu-icon i {
-        width: 20px;
+        width: 1.25rem;
     }
     .player-menu[aria-expanded='true'] .player-menu-icon i:nth-child(1) {
-        transform: translateY(6px) rotate(45deg);
+        transform: translateY(0.375rem) rotate(45deg);
     }
     .player-menu[aria-expanded='true'] .player-menu-icon i:nth-child(2) {
         opacity: 0;
     }
     .player-menu[aria-expanded='true'] .player-menu-icon i:nth-child(3) {
-        transform: translateY(-6px) rotate(-45deg);
+        transform: translateY(-0.375rem) rotate(-45deg);
     }
 
     /* Now playing */
@@ -201,7 +201,7 @@ const { playlist = [] } = Astro.props;
         min-width: 0;
     }
     .player-title {
-        font: normal 19px/1.25 var(--font-p);
+        font: normal 1.1875rem/1.25 var(--font-p);
         letter-spacing: 0.14em;
         text-transform: uppercase;
         white-space: nowrap;
@@ -210,7 +210,7 @@ const { playlist = [] } = Astro.props;
     }
     .player-artist {
         margin-top: 0.35rem;
-        font: normal 11px/1.4 var(--font-p);
+        font: normal 0.6875rem/1.4 var(--font-p);
         letter-spacing: 0.2em;
         text-transform: uppercase;
         color: var(--player-dim);
@@ -219,7 +219,7 @@ const { playlist = [] } = Astro.props;
         text-overflow: ellipsis;
     }
     .player-duration {
-        font: normal 19px/1.25 var(--font-p);
+        font: normal 1.1875rem/1.25 var(--font-p);
         letter-spacing: 0.1em;
         font-variant-numeric: tabular-nums;
     }
@@ -231,7 +231,7 @@ const { playlist = [] } = Astro.props;
     .player-progress-track {
         --p: 0%;
         position: relative;
-        height: 3px;
+        height: 0.1875rem;
         background: rgb(255 255 255 / 0.14);
     }
     .player-progress-fill {
@@ -246,13 +246,13 @@ const { playlist = [] } = Astro.props;
         top: 50%;
         left: var(--p);
         width: 2px;
-        height: 11px;
+        height: 0.6875rem;
         background: var(--player-red);
         transform: translate(-50%, -50%);
         transition: height 200ms ease;
     }
     .player-progress:hover .player-progress-knob {
-        height: 15px;
+        height: 0.9375rem;
     }
 
     .player-foot {
@@ -261,7 +261,7 @@ const { playlist = [] } = Astro.props;
         justify-content: space-between;
     }
     .player-time {
-        font: normal 11px/1 var(--font-p);
+        font: normal 0.6875rem/1 var(--font-p);
         letter-spacing: 0.08em;
         color: var(--player-dim);
         font-variant-numeric: tabular-nums;
@@ -304,8 +304,8 @@ const { playlist = [] } = Astro.props;
         background: rgb(95 211 230 / 0.08);
     }
     .player-controls svg {
-        width: 18px;
-        height: 18px;
+        width: 1.125rem;
+        height: 1.125rem;
         fill: none;
         stroke: currentColor;
         stroke-width: 1.4;
@@ -332,7 +332,7 @@ const { playlist = [] } = Astro.props;
         border-radius: 4px;
         opacity: 0;
         visibility: hidden;
-        transform: translateY(8px);
+        transform: translateY(0.5rem);
         transition:
             opacity 350ms ease,
             transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -382,7 +382,7 @@ const { playlist = [] } = Astro.props;
         opacity: 1;
     }
     .player-track-index {
-        font: normal 11px/1 var(--font-p);
+        font: normal 0.6875rem/1 var(--font-p);
         letter-spacing: 0.1em;
         color: var(--player-dim);
         font-variant-numeric: tabular-nums;
@@ -395,7 +395,7 @@ const { playlist = [] } = Astro.props;
         flex: 1;
     }
     .player-track-title {
-        font: normal 14px/1.3 var(--font-p);
+        font: normal 0.875rem/1.3 var(--font-p);
         letter-spacing: 0.14em;
         text-transform: uppercase;
         color: var(--player-dim);
@@ -409,7 +409,7 @@ const { playlist = [] } = Astro.props;
         color: var(--player-fg);
     }
     .player-track-artist {
-        font: normal 10px/1.3 var(--font-p);
+        font: normal 0.625rem/1.3 var(--font-p);
         letter-spacing: 0.16em;
         text-transform: uppercase;
         color: rgb(203 213 225 / 0.35);
@@ -423,7 +423,7 @@ const { playlist = [] } = Astro.props;
         display: flex;
         align-items: flex-end;
         gap: 2px;
-        height: 12px;
+        height: 0.75rem;
         opacity: 0;
         transition: opacity 250ms ease;
     }

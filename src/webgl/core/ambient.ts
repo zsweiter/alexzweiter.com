@@ -1,6 +1,7 @@
 /**
  * Looping background track, streamed (not decoded into memory) through Web Audio
- * so it can be faded and analysed. Muted until the user explicitly unmutes it.
+ * so it can be faded and analysed. Muted until the first user gesture (see
+ * NebulaBackground.armAutoplay) or an explicit unmute.
  */
 export class AmbientSound {
     readonly element: HTMLAudioElement;

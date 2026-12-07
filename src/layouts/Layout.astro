@@ -6,7 +6,7 @@ import AppFooter from './parts/AppFooter.astro';
 import MainScripts from './parts/MainScripts.astro';
 import MiniPlayer from '@/components/MiniPlayer.astro';
 import { ClientRouter } from 'astro:transitions';
-import { getLangFromUrl, useTranslations } from '@/i18n/utils';
+import { computeCurrentLocale, getLangFromUrl, useTranslations } from '@/i18n/utils';
 
 interface Props {
     title: string;
@@ -50,6 +50,10 @@ const jsonLd = {
         <meta name="viewport" content="width=device-width" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="canonical" href={canonicalUrl} />
+        {(['en', 'es', 'pt'] as const).map(code => (
+            <link rel="alternate" hreflang={code} href={new URL(computeCurrentLocale(Astro.url, code), Astro.site).href} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={new URL(computeCurrentLocale(Astro.url, 'en'), Astro.site).href} />
         <meta name="author" content="Alex Zweiter" />
         <meta name="robots" content="index, follow" />
         <meta name="theme-color" content="#0f0f0f" />

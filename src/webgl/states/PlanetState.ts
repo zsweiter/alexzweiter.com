@@ -30,6 +30,11 @@ const PALETTE = {
 const EMISSION = 1;
 // How much of the planet is volcanic (red-hot fissures). 0 = none, 1 = default, 1.5 = more.
 const VOLCANISM = 1;
+// Bass response of the cracks. The engine's pulse is fast (kick transients);
+// on an emissive surface under bloom that reads as strobing, so the planet
+// follows it with a slower attack and a long release.
+const BASS_ATTACK = 0.14; // seconds
+const BASS_RELEASE = 0.6;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const span = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
@@ -61,6 +66,7 @@ export class PlanetState implements SceneState {
     private map: { value: THREE.Texture | null } = { value: null };
     private detail = { value: 0 };
 
+    private bass = 0;
     private angle = 0;
     private velocity = 0;
     private dragTilt = 0;
@@ -161,7 +167,9 @@ export class PlanetState implements SceneState {
 
         this.shared.uTime.value = ctx.time;
         this.shared.uAudio.value = ctx.audio;
-        this.shared.uBass.value = ctx.bass;
+        const rate = ctx.bass > this.bass ? 1 / BASS_ATTACK : 1 / BASS_RELEASE;
+        this.bass += (ctx.bass - this.bass) * (1 - Math.exp(-ctx.dt * rate));
+        this.shared.uBass.value = this.bass;
 
         if (ctx.input.down) {
             this.dragTilt = THREE.MathUtils.clamp(this.dragTilt + ctx.input.dy * 2, -0.5, 0.5);

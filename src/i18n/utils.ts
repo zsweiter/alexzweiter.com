@@ -37,7 +37,8 @@ const stripLocale = (pathname: string) => {
 export const computeCurrentLocale = (path: URL, lang: string) => {
     const pathname = stripLocale(path.pathname);
 
-    return useLocalePath(lang as any)(pathname).replace(/\/$/, '');
+    // The default-locale home must stay '/', never an empty href.
+    return useLocalePath(lang as any)(pathname).replace(/\/$/, '') || '/';
 };
 
 export const isSameLocalePath = (url: URL, lang: string) => {

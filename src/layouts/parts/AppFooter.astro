@@ -1,4 +1,5 @@
 ---
+import LanguagePicker from '@/components/LanguagePicker.astro';
 import Logo from '@/components/Logo.astro';
 import Link from '@/components/atoms/Link.astro';
 import { getLangFromUrl, useTranslations, isSameLocalePath } from '@/i18n/utils';
@@ -23,6 +24,8 @@ const isHome = isSamePath('/') || isSamePath('/es') || isSamePath('/pt');
     )
 }
 
+<LanguagePicker class:list={['footer-locale p-footer opacity-0', isHome ? 'is-home' : 'is-page']} />
+
 <style is:global>
     /* Credits sit just above the bottom letterbox bar; the logo lives inside the bar. */
     :root {
@@ -33,14 +36,14 @@ const isHome = isSamePath('/') || isSamePath('/es') || isSamePath('/pt');
         bottom: calc(5vh + 3.25rem);
     }
     .footer-copyright {
-        font: normal normal 10px/1.6 var(--font-p);
+        font: normal normal 0.625rem/1.6 var(--font-p);
         letter-spacing: 0.25em;
         text-transform: uppercase;
         color: rgb(226 232 240 / 0.55);
     }
     .footer-logo {
         position: fixed;
-        left: var(--frame-x);
+        left: calc(var(--frame-x) - 0.25rem); /* the mark has 10% inner margin: drawn edge on the frame */
         bottom: 5vh;
         z-index: 20;
         color: rgb(255 255 255 / 0.7);
@@ -51,16 +54,48 @@ const isHome = isSamePath('/') || isSamePath('/es') || isSamePath('/pt');
     .footer-logo:hover {
         color: rgb(255 255 255 / 0.95);
     }
+
+    /* Locale switch: bottom-right on desktop (mirrors the logo on home), centred
+       between logo and sound toggle on mobile home; in the menu on mobile pages. */
+    .footer-locale {
+        position: fixed;
+        z-index: 20;
+        transition: opacity 600ms ease;
+    }
+    .footer-locale.is-home {
+        left: 50%;
+        bottom: calc(5vh + 1.25rem); /* centre on the 2.5rem logo line */
+        transform: translate(-50%, 50%);
+    }
+    .footer-locale.is-page {
+        display: none;
+    }
     @media screen and (min-width: 62em) {
         .footer-frame {
             bottom: calc(var(--bar-h) + max(5vh, 2.5rem));
         }
         .footer-copyright {
-            font-size: 12px;
+            font-size: 0.75rem;
         }
         .footer-logo {
             bottom: calc(var(--bar-h) / 2);
             transform: translateY(50%);
+        }
+        .footer-locale.is-home,
+        .footer-locale.is-page {
+            display: inline-flex;
+            left: auto;
+            right: var(--frame-x);
+            transform: translateY(50%);
+        }
+        .footer-locale.is-home {
+            bottom: calc(var(--bar-h) / 2); /* inside the bottom letterbox bar */
+        }
+        /* Other pages: lower, with its right edge on the line of the vertical
+           menu text (rail at right: 5vw, 3.5rem thick, text centred in it). */
+        .footer-locale.is-page {
+            right: max(calc(5vw - 2.375rem), 1.25rem);
+            bottom: max(3.5vh, 1.5rem);
         }
     }
 </style>
